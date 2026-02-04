@@ -535,7 +535,7 @@ void print_help()
            "    h, j, k, l / Arrows    Move selection. Keys repeat when held.\n"
            "    q                      Quit application.\n"
            "    Mouse Wheel            Scroll through wallpapers.\n"
-           "    Ctrl + Mouse Wheel     Zoom thumbnail scaling.\n\n"
+           "    Ctrl + Scroll / -, =   Zoom thumbnail scaling.\n\n"
            "  ACTIONS:\n"
            "    Enter / LMB            Select the highlighted wallpaper and exit.\n"
            "    L-Shift / RMB          Toggle a full-screen preview of the highlighted wallpaper.\n"
@@ -948,6 +948,11 @@ int main(int argc, char **argv)
             int direction = 0;
             keyRepeatTimer -= delta;
 
+            // "-" - Zoom Out
+            // "=" - Zoom In
+            if (IsKeyPressed(KEY_MINUS)) masterScale -= 0.10f;
+            else if (IsKeyPressed(KEY_EQUAL)) masterScale += 0.10f;
+
             bool navKeyPressed = IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_L) || IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_H) ||
                                  IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_J) || IsKeyDown(KEY_UP) || IsKeyDown(KEY_K);
 
@@ -985,8 +990,16 @@ int main(int argc, char **argv)
                         }
                     }
 
-                    int nextFilteredIdx = (currentFilteredIdx == -1) ? ((direction > 0) ? 0 : filteredCount - 1) : (currentFilteredIdx + direction);
-                    nextFilteredIdx = Clamp(nextFilteredIdx, 0, filteredCount - 1);
+                    // A little silly, but manually check the calculation rather than clamping.
+                    // This ensures hitting K/Up when in the top row doesn't result in jumping to index 0
+                    // likewise, hitting J/Down when in the bottom row won't result in jumpint to last index
+                    int nextFilteredIdx = currentFilteredIdx;
+                    int tempNextIdx = currentFilteredIdx + direction;
+                    if (currentFilteredIdx == -1)
+                      nextFilteredIdx = (direction > 0) ? 0 : filteredCount - 1;
+                    else if (0 <= tempNextIdx && tempNextIdx <= filteredCount - 1) {
+                      nextFilteredIdx = tempNextIdx;
+                    }
                     g_hoveredIndex = filteredIndices[nextFilteredIdx];
 
                     Rectangle itemRect = {wallpapers[g_hoveredIndex].animPos.x, wallpapers[g_hoveredIndex].animPos.y, wallpapers[g_hoveredIndex].animSize.x, wallpapers[g_hoveredIndex].animSize.y};
@@ -1003,7 +1016,6 @@ int main(int argc, char **argv)
                 }
             }
         }
-
 
         float wheel = GetMouseWheelMove();
         if (IsKeyDown(KEY_LEFT_CONTROL))
@@ -1158,7 +1170,7 @@ int main(int argc, char **argv)
             DrawTextureRec(mainTarget.texture, (Rectangle){0, 0, (float)sw, (float)-sh}, (Vector2){0, 0}, WHITE);
             EndShaderMode();
 
-            DrawText("Modes: 1-4 | Nav: HJKL/Arrows | Zoom: Ctrl+Scroll | Search: / | Preview: L-Shift/RMB | Select: Enter/LMB", 10, sh - 20, 10, AppTheme.text);
+            DrawText("Modes: 1-4 | Nav: HJKL/Arrows | Zoom: Ctrl+Scroll/-,= | Search: / | Preview: L-Shift/RMB | Select: Enter/LMB", 10, sh - 20, 10, AppTheme.text);
         }
         EndDrawing();
     }
